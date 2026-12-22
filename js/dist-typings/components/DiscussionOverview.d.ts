@@ -1,8 +1,14 @@
-import Component from 'flarum/common/Component';
+import Component, { type ComponentAttrs } from 'flarum/common/Component';
+import ItemList from 'flarum/common/utils/ItemList';
+import type Discussion from 'flarum/common/models/Discussion';
 import type Mithril from 'mithril';
-import Discussion from 'flarum/common/models/Discussion';
-export default class DiscussionOverview<Attrs> extends Component {
-    discussion: Discussion | undefined;
-    oninit(vnode: Mithril.Vnode<Attrs, this>): void;
-    view(): JSX.Element | null;
+export interface IDiscussionOverviewAttrs extends ComponentAttrs {
+    discussion: Discussion;
+}
+export default class DiscussionOverview extends Component<IDiscussionOverviewAttrs> {
+    view(): JSX.Element;
+    statItems(): ItemList<Mithril.Children>;
+    participants(): Mithril.Children;
+    protected stat(icon: string, label: Mithril.Children, value: Mithril.Children): Mithril.Children;
+    protected count(icon: string, labelKey: string, value: number): Mithril.Children;
 }
