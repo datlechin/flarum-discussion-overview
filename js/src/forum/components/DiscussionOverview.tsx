@@ -1,133 +1,93 @@
-import Component from 'flarum/common/Component';
-import type Mithril from 'mithril';
-import Discussion from 'flarum/common/models/Discussion';
-import User from 'flarum/common/models/User';
-import Post from 'flarum/common/models/Post';
-import Link from 'flarum/common/components/Link';
-import Tooltip from 'flarum/common/components/Tooltip';
+import app from 'flarum/forum/app';
+import Component, { type ComponentAttrs } from 'flarum/common/Component';
 import Avatar from 'flarum/common/components/Avatar';
 import Icon from 'flarum/common/components/Icon';
-import humanTime from 'flarum/common/utils/humanTime';
+import Link from 'flarum/common/components/Link';
+import Tooltip from 'flarum/common/components/Tooltip';
+import humanTime from 'flarum/common/helpers/humanTime';
+import listItems from 'flarum/common/helpers/listItems';
+import abbreviateNumber from 'flarum/common/utils/abbreviateNumber';
 import ItemList from 'flarum/common/utils/ItemList';
-import app from 'flarum/forum/app';
+import type Discussion from 'flarum/common/models/Discussion';
+import type User from 'flarum/common/models/User';
+import type Mithril from 'mithril';
 
-interface DiscussionOverviewAttrs {
+export interface IDiscussionOverviewAttrs extends ComponentAttrs {
   discussion: Discussion;
 }
 
-export default class DiscussionOverview extends Component<DiscussionOverviewAttrs> {
-  discussion!: Discussion;
-
-  oninit(vnode: Mithril.Vnode<DiscussionOverviewAttrs, this>): void {
-    super.oninit(vnode);
-    this.discussion = this.attrs.discussion;
-  }
-
+export default class DiscussionOverview extends Component<IDiscussionOverviewAttrs> {
   view() {
     return (
       <div className="DiscussionOverview">
-        <div className="DiscussionOverview-stats">{this.statItems().toArray()}</div>
-        {this.participantSection()}
+        <ul className="DiscussionOverview-stats">{listItems(this.statItems().toArray())}</ul>
+        {this.participants()}
       </div>
     );
   }
 
   statItems(): ItemList<Mithril.Children> {
     const items = new ItemList<Mithril.Children>();
-    const discussion = this.discussion;
+    const discussion = this.attrs.discussion;
+    const replyCount = discussion.replyCount() ?? 0;
 
     items.add(
       'created',
-      <div className="DiscussionOverview-stat">
-        <Icon name="far fa-clock" />
-        <div className="DiscussionOverview-stat-content">
-          <span className="DiscussionOverview-stat-label">{app.translator.trans('datlechin-discussion-overview.forum.created')}</span>
-          <span className="DiscussionOverview-stat-value">{discussion.createdAt() ? humanTime(discussion.createdAt()!) : '—'}</span>
-        </div>
-      </div>,
+      this.stat(
+        'far fa-clock',
+        app.translator.trans('datlechin-discussion-overview.forum.overview.created_label'),
+        humanTime(discussion.createdAt()!)
+      ),
       100
     );
 
-    const lastPostedAt = discussion.lastPostedAt();
-    const lastPostedUser = discussion.lastPostedUser() as User | undefined;
+    if (replyCount > 0) {
+      const lastPostedUser = discussion.lastPostedUser();
 
-    items.add(
-      'lastReply',
-      <div className="DiscussionOverview-stat">
-        <Icon name="fas fa-reply" />
-        <div className="DiscussionOverview-stat-content">
-          <span className="DiscussionOverview-stat-label">{app.translator.trans('datlechin-discussion-overview.forum.last_reply')}</span>
-          <span className="DiscussionOverview-stat-value">
-            {lastPostedUser ? <Avatar user={lastPostedUser} /> : null}
-            {lastPostedAt ? humanTime(lastPostedAt) : '—'}
-          </span>
-        </div>
-      </div>,
-      90
-    );
-
-    items.add(
-      'replies',
-      <div className="DiscussionOverview-stat">
-        <Icon name="far fa-comment" />
-        <div className="DiscussionOverview-stat-content">
-          <span className="DiscussionOverview-stat-value DiscussionOverview-stat-value--number">{discussion.replyCount()}</span>
-          <span className="DiscussionOverview-stat-label">{app.translator.trans('datlechin-discussion-overview.forum.replies')}</span>
-        </div>
-      </div>,
-      80
-    );
-
-    if (app.initializers.has('michaelbelgium-discussion-views')) {
       items.add(
-        'views',
-        <div className="DiscussionOverview-stat">
-          <Icon name="far fa-eye" />
-          <div className="DiscussionOverview-stat-content">
-            <span className="DiscussionOverview-stat-value DiscussionOverview-stat-value--number">{(discussion as any).viewCount?.() || 0}</span>
-            <span className="DiscussionOverview-stat-label">{app.translator.trans('datlechin-discussion-overview.forum.views')}</span>
-          </div>
-        </div>,
-        70
+        'lastReply',
+        this.stat(
+          'fas fa-reply',
+          app.translator.trans('datlechin-discussion-overview.forum.overview.last_reply_label'),
+          <Link href={app.route.discussion(discussion, discussion.lastPostNumber() ?? undefined)}>
+            {lastPostedUser ? <Avatar user={lastPostedUser} /> : null}
+            {humanTime(discussion.lastPostedAt()!)}
+          </Link>
+        ),
+        90
       );
     }
 
-    const posts = (discussion.posts() || []).filter(Boolean) as Post[];
-    const firstPost = posts[0] as Post | undefined;
-    const likesCount = firstPost?.attribute('likesCount') || 0;
+    items.add('replies', this.count('far fa-comment', 'datlechin-discussion-overview.forum.overview.replies_label', replyCount), 80);
 
-    items.add(
-      'likes',
-      <div className="DiscussionOverview-stat">
-        <Icon name="far fa-thumbs-up" />
-        <div className="DiscussionOverview-stat-content">
-          <span className="DiscussionOverview-stat-value DiscussionOverview-stat-value--number">{likesCount}</span>
-          <span className="DiscussionOverview-stat-label">{app.translator.trans('datlechin-discussion-overview.forum.likes')}</span>
-        </div>
-      </div>,
-      60
-    );
+    // Only sent by michaelbelgium/flarum-discussion-views, to users who may see it.
+    const viewCount = discussion.attribute<number | undefined>('viewCount');
+
+    if (typeof viewCount === 'number') {
+      items.add('views', this.count('far fa-eye', 'datlechin-discussion-overview.forum.overview.views_label', viewCount), 70);
+    }
+
+    // Only sent by flarum/likes.
+    const firstPost = discussion.firstPost();
+    const likesCount = firstPost ? firstPost.attribute<number | undefined>('likesCount') : undefined;
+
+    if (typeof likesCount === 'number') {
+      items.add('likes', this.count('far fa-thumbs-up', 'datlechin-discussion-overview.forum.overview.likes_label', likesCount), 60);
+    }
 
     return items;
   }
 
-  participantSection(): Mithril.Children {
-    const discussion = this.discussion;
-    const posts = (discussion.posts() || []).filter(Boolean) as Post[];
-    const participantCount = discussion.attribute<number>('participantCount') || 0;
+  participants(): Mithril.Children {
+    const discussion = this.attrs.discussion;
+    const users = (discussion.participants() || []).filter((user): user is User => !!user);
 
-    const participantUsers = new Set<User>();
-    posts.forEach((post) => {
-      const user = post.user?.();
-      if (user) participantUsers.add(user);
-    });
-
-    if (participantUsers.size === 0) return null;
+    if (users.length === 0) return null;
 
     return (
       <div className="DiscussionOverview-participants">
         <div className="DiscussionOverview-participants-avatars">
-          {Array.from(participantUsers).map((user: User) => (
+          {users.map((user) => (
             <Tooltip key={user.id()} text={user.displayName()}>
               <Link href={app.route.user(user)} className="DiscussionOverview-participants-avatar">
                 <Avatar user={user} />
@@ -135,13 +95,35 @@ export default class DiscussionOverview extends Component<DiscussionOverviewAttr
             </Tooltip>
           ))}
         </div>
-        {participantCount > 0 ? (
-          <span className="DiscussionOverview-participants-count">
-            {app.translator.trans('datlechin-discussion-overview.forum.users')}
-            {' · '}
-            {participantCount}
-          </span>
-        ) : null}
+        <span className="DiscussionOverview-participants-count">
+          {app.translator.trans('datlechin-discussion-overview.forum.overview.participants_text', {
+            count: discussion.visibleParticipantCount(),
+          })}
+        </span>
+      </div>
+    );
+  }
+
+  protected stat(icon: string, label: Mithril.Children, value: Mithril.Children): Mithril.Children {
+    return (
+      <div className="DiscussionOverview-stat">
+        <Icon name={icon} />
+        <div className="DiscussionOverview-stat-content">
+          <span className="DiscussionOverview-stat-label">{label}</span>
+          <span className="DiscussionOverview-stat-value">{value}</span>
+        </div>
+      </div>
+    );
+  }
+
+  protected count(icon: string, labelKey: string, value: number): Mithril.Children {
+    return (
+      <div className="DiscussionOverview-stat">
+        <Icon name={icon} />
+        <div className="DiscussionOverview-stat-content">
+          <span className="DiscussionOverview-stat-value DiscussionOverview-stat-value--number">{abbreviateNumber(value)}</span>
+          <span className="DiscussionOverview-stat-label">{app.translator.trans(labelKey, { count: value })}</span>
+        </div>
       </div>
     );
   }
