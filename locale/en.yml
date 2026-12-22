@@ -1,8 +1,9 @@
 datlechin-discussion-overview:
   forum:
-    created: Created
-    last_reply: Last reply
-    replies: Replies
-    views: Views
-    users: Users
-    likes: Likes
+    overview:
+      created_label: Created
+      last_reply_label: Last reply
+      likes_label: Likes
+      participants_text: "{count, plural, one {# user} other {# users}}"
+      replies_label: Replies
+      views_label: Views
