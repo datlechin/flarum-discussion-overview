@@ -24,6 +24,9 @@ class KeepsParticipantsToWhatTheReaderCanSeeTest extends TestCase
 {
     use RetrievesAuthorizedUsers;
 
+    /** @var array<string, mixed> */
+    protected array $lastBody = [];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -41,6 +44,7 @@ class KeepsParticipantsToWhatTheReaderCanSeeTest extends TestCase
 
         $this->assertSame(['2'], $this->participantIds(2));
         $this->assertSame(['2', '3'], $this->participantIds(1));
+        $this->assertSame(2, $this->lastBody['data']['attributes']['visibleParticipantCount']);
     }
 
     #[Test]
@@ -78,6 +82,7 @@ class KeepsParticipantsToWhatTheReaderCanSeeTest extends TestCase
 
         $this->assertCount(DiscussionResourceFields::PARTICIPANTS_LIMIT, $ids);
         $this->assertSame('2', $ids[0]);
+        $this->assertSame(25, $this->lastBody['data']['attributes']['visibleParticipantCount']);
     }
 
     /**
@@ -119,8 +124,8 @@ class KeepsParticipantsToWhatTheReaderCanSeeTest extends TestCase
 
         $this->assertSame(200, $response->getStatusCode(), (string) $response->getBody());
 
-        $body = json_decode((string) $response->getBody(), true);
+        $this->lastBody = json_decode((string) $response->getBody(), true);
 
-        return array_column($body['data']['relationships']['participants']['data'], 'id');
+        return array_column($this->lastBody['data']['relationships']['participants']['data'], 'id');
     }
 }

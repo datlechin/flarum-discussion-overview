@@ -17,6 +17,7 @@ use Flarum\Api\Resource\PostResource;
 use Flarum\Api\Schema;
 use Flarum\Discussion\Discussion;
 use Flarum\User\User;
+use Illuminate\Database\Query\Builder;
 
 class DiscussionResourceFields
 {
@@ -24,13 +25,22 @@ class DiscussionResourceFields
 
     public function __invoke(): array
     {
+        // On a discussion's page, and in the reply response that updates it.
+        $visible = fn (Discussion $discussion, Context $context) => $context->showing(DiscussionResource::class)
+            || $context->creating(PostResource::class);
+
         return [
+            // Core's participantCount also counts the authors of hidden replies.
+            Schema\Integer::make('visibleParticipantCount')
+                ->visible($visible)
+                ->get(fn (Discussion $discussion, Context $context) => $this->comments($discussion, $context->getActor())
+                    ->distinct()
+                    ->count('posts.user_id')),
+
             Schema\Relationship\ToMany::make('participants')
                 ->type('users')
                 ->includable()
-                // On a discussion's page, and in the reply response that updates it.
-                ->visible(fn (Discussion $discussion, Context $context) => $context->showing(DiscussionResource::class)
-                    || $context->creating(PostResource::class))
+                ->visible($visible)
                 ->get(fn (Discussion $discussion, Context $context) => $this->participants($discussion, $context->getActor())),
         ];
     }
@@ -42,13 +52,7 @@ class DiscussionResourceFields
      */
     protected function participants(Discussion $discussion, User $actor): array
     {
-        $ids = $discussion->posts()
-            ->whereVisibleTo($actor)
-            ->where('posts.type', 'comment')
-            // Core's participantCount leaves out private posts too.
-            ->where('posts.is_private', false)
-            ->whereNotNull('posts.user_id')
-            ->toBase()
+        $ids = $this->comments($discussion, $actor)
             ->select('posts.user_id')
             ->groupBy('posts.user_id')
             ->orderByRaw('MIN(number)')
@@ -65,5 +69,19 @@ class DiscussionResourceFields
             ->sortBy(fn (User $user) => array_search($user->id, $ids))
             ->values()
             ->all();
+    }
+
+    /**
+     * Comments the actor can see that have an author.
+     */
+    protected function comments(Discussion $discussion, User $actor): Builder
+    {
+        return $discussion->posts()
+            ->whereVisibleTo($actor)
+            ->where('posts.type', 'comment')
+            // Core's participantCount leaves out private posts too.
+            ->where('posts.is_private', false)
+            ->whereNotNull('posts.user_id')
+            ->toBase();
     }
 }

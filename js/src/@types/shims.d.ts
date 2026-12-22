@@ -2,7 +2,7 @@ import type User from 'flarum/common/models/User';
 
 declare module 'flarum/common/models/Discussion' {
   export default interface Discussion {
-    participantCount: () => number;
+    visibleParticipantCount: () => number;
     participants: () => false | (User | undefined)[];
   }
 }

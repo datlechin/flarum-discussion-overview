@@ -105,7 +105,7 @@ export default class DiscussionOverview extends Component<IDiscussionOverviewAtt
         </div>
         <span className="DiscussionOverview-participants-count">
           {app.translator.trans('datlechin-discussion-overview.forum.overview.participants_text', {
-            count: discussion.participantCount(),
+            count: discussion.visibleParticipantCount(),
           })}
         </span>
       </div>

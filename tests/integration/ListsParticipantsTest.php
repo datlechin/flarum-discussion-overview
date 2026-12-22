@@ -48,7 +48,7 @@ class ListsParticipantsTest extends TestCase
         $discussion = $this->show($id);
 
         $this->assertSame(['2', '4', '3'], $this->participantIds($discussion));
-        $this->assertSame(3, $discussion['data']['attributes']['participantCount']);
+        $this->assertSame(3, $discussion['data']['attributes']['visibleParticipantCount']);
     }
 
     #[Test]
@@ -76,6 +76,7 @@ class ListsParticipantsTest extends TestCase
         ))[0];
 
         $this->assertSame(['2', '3'], array_column($discussion['relationships']['participants']['data'], 'id'));
+        $this->assertSame(2, $discussion['attributes']['visibleParticipantCount']);
     }
 
     #[Test]
@@ -108,7 +109,12 @@ class ListsParticipantsTest extends TestCase
         );
 
         $this->assertSame(200, $response->getStatusCode(), (string) $response->getBody());
-        $this->assertSame(['2'], $this->participantIds($this->show($id)));
+
+        $discussion = $this->show($id);
+
+        $this->assertSame(['2'], $this->participantIds($discussion));
+        $this->assertSame(1, $discussion['data']['attributes']['visibleParticipantCount']);
+        $this->assertSame(2, $discussion['data']['attributes']['participantCount']);
     }
 
     #[Test]
@@ -122,6 +128,7 @@ class ListsParticipantsTest extends TestCase
 
             $this->assertSame(200, $response->getStatusCode());
             $this->assertArrayNotHasKey('participants', $body['data'][0]['relationships']);
+            $this->assertArrayNotHasKey('visibleParticipantCount', $body['data'][0]['attributes']);
         }
     }
 
