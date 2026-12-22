@@ -58,17 +58,13 @@ export default class DiscussionOverview extends Component<IDiscussionOverviewAtt
       );
     }
 
-    items.add(
-      'replies',
-      this.count('far fa-comment', app.translator.trans('datlechin-discussion-overview.forum.overview.replies_label'), replyCount),
-      80
-    );
+    items.add('replies', this.count('far fa-comment', 'datlechin-discussion-overview.forum.overview.replies_label', replyCount), 80);
 
     // Only sent by michaelbelgium/flarum-discussion-views, to users who may see it.
     const viewCount = discussion.attribute<number | undefined>('viewCount');
 
     if (typeof viewCount === 'number') {
-      items.add('views', this.count('far fa-eye', app.translator.trans('datlechin-discussion-overview.forum.overview.views_label'), viewCount), 70);
+      items.add('views', this.count('far fa-eye', 'datlechin-discussion-overview.forum.overview.views_label', viewCount), 70);
     }
 
     // Only sent by flarum/likes.
@@ -76,11 +72,7 @@ export default class DiscussionOverview extends Component<IDiscussionOverviewAtt
     const likesCount = firstPost ? firstPost.attribute<number | undefined>('likesCount') : undefined;
 
     if (typeof likesCount === 'number') {
-      items.add(
-        'likes',
-        this.count('far fa-thumbs-up', app.translator.trans('datlechin-discussion-overview.forum.overview.likes_label'), likesCount),
-        60
-      );
+      items.add('likes', this.count('far fa-thumbs-up', 'datlechin-discussion-overview.forum.overview.likes_label', likesCount), 60);
     }
 
     return items;
@@ -124,13 +116,13 @@ export default class DiscussionOverview extends Component<IDiscussionOverviewAtt
     );
   }
 
-  protected count(icon: string, label: Mithril.Children, value: number): Mithril.Children {
+  protected count(icon: string, labelKey: string, value: number): Mithril.Children {
     return (
       <div className="DiscussionOverview-stat">
         <Icon name={icon} />
         <div className="DiscussionOverview-stat-content">
           <span className="DiscussionOverview-stat-value DiscussionOverview-stat-value--number">{abbreviateNumber(value)}</span>
-          <span className="DiscussionOverview-stat-label">{label}</span>
+          <span className="DiscussionOverview-stat-label">{app.translator.trans(labelKey, { count: value })}</span>
         </div>
       </div>
     );
