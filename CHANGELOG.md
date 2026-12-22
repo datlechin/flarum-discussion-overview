@@ -15,13 +15,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - **Breaking:** Translation keys moved to `datlechin-discussion-overview.forum.overview`. Custom translations need to be updated.
 - The overview is shown after the first post instead of inside it.
-- The participants are sent with the discussion, up to 20 of them.
+- Up to 20 participants are loaded with the discussion.
 - The participant count reads "3 users" instead of "Users · 3".
 - "Last reply" is not shown when there are no replies.
 
 ### Fixed
 
-- The participant avatars came from the posts loaded on the page, so they changed while scrolling and could include a user who only renamed the discussion.
+- The participant avatars changed while scrolling and could include a user who only renamed the discussion.
+- The participant count included authors of hidden replies, so it did not match the avatars.
+- A count of one read "1 Replies".
 - The overview was shown on blog articles ([#15](https://github.com/datlechin/flarum-discussion-overview/issues/15)).
 - The overview was shown on first posts in a user's profile.
 - Views were shown as 0 to users not allowed to see them.
